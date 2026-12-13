@@ -78,7 +78,7 @@ Cómo funciona:
 
 Prueba real de la utilidad sobre un frame de dashcam (`105636.jpg`) que muestra un auto oscuro estacionado:
 
-- El modelo leyó la patente **`VD-DT-96`** (formato de patente chilena: 4 letras + 2 dígitos).
+- El modelo leyó una patente correctamente con formato de patente chilena: 4 letras + 2 dígitos.
 - Se ejecutó en **3 pasadas** —imagen completa y dos recortes ampliados de la zona central— con **resultado consistente** en las tres.
 - Lectura **validada contra la imagen real**.
 
