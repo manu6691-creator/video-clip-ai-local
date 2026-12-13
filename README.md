@@ -74,6 +74,18 @@ Cómo funciona:
 
 ---
 
+## Demo de OCR validado
+
+Prueba real de la utilidad sobre un frame de dashcam (`105636.jpg`) que muestra un auto oscuro estacionado:
+
+- El modelo leyó la patente **`VD-DT-96`** (formato de patente chilena: 4 letras + 2 dígitos).
+- Se ejecutó en **3 pasadas** —imagen completa y dos recortes ampliados de la zona central— con **resultado consistente** en las tres.
+- Lectura **validada contra la imagen real**.
+
+> Aun así, el OCR de un modelo de 3B puede fallar con textos pequeños o borrosos; conviene validar siempre contra la imagen original.
+
+---
+
 ## Hallazgos de ingeniería
 
 ### 🐛 Debugging: Qwen2.5-VL 3B devolvía basura con imágenes de 2592 px
@@ -93,14 +105,16 @@ if scale < 1:
 
 > Regla práctica: **no alimentes a un VLM 3B con imágenes de varios megapíxeles**. 1024 px por lado es el punto dulce entre detalle útil y estabilidad de la respuesta.
 
-### 🌡️ Diagnóstico térmico: 81 °C en idle → pasta térmica seca
+### 🌡️ Diagnóstico térmico: 81 °C en idle (causa probable, verificación pendiente)
 
-Durante el desarrollo se registraron **81 °C en reposo** (máquina sin carga real). El equipo de inferencia local quedaba térmicamente limitado antes de procesar lotes grandes de frames.
+Se registraron **81 °C en reposo** (máquina sin carga real), medidos con **Core Temp**. Esto es un **síntoma** de disipación insuficiente, no una causa confirmada: el equipo de inferencia local queda térmicamente limitado antes de procesar lotes grandes de frames.
 
 - **Herramienta:** Core Temp monitoreando temperaturas y TDP en tiempo real.
-- **Diagnóstico:** temperatura anormalmente alta en idle, disipación insuficiente pese a carga baja.
-- **Causa raíz:** **pasta térmica reseca** entre el IHS del CPU y el disipador.
-- **Acción:** reemplazo de la pasta térmica, con retorno a rangos normales de temperatura.
+- **Síntoma:** temperatura anormalmente alta en idle, disipación insuficiente pese a carga baja.
+- **Causa probable:** **pasta térmica seca** y/o un **film protector sin retirar** en la base del cooler, entre el IHS del CPU y el disipador.
+- **Verificación:** **pendiente**. El reemplazo de pasta está programado; todavía no se ejecutó ni se midió el resultado.
+
+**Primer check antes de reemplazar la pasta:** revisar si el disipador trae plástico protector sin retirar en la base de contacto con el CPU.
 
 > Moraleja: antes de optimizar el software, verifica que el hardware disipe bien. Una inferencia local sostenida sin buena refrigeración degrada el rendimiento (throttling) aunque los scripts sean perfectos.
 
@@ -119,7 +133,7 @@ Todo el stack corre **en local**, sin servicios externos de pago.
 │                  ├── MCP: filesystem                         │
 │                  ├── MCP: playwright                         │
 │                  ├── MCP: github                             │
-│                  └── MCP: brave                              │
+│                  └── MCP: duckduckgo                         │
 │                                                              │
 │   Pipeline de video                                          │
 │     Python + OpenCV ──► Qwen 2.5-VL 3B (Ollama) ──► ffmpeg   │
@@ -132,7 +146,7 @@ Todo el stack corre **en local**, sin servicios externos de pago.
 | Modelo de código | **Qwen 2.5-Coder 7B** (Ollama) | Edición y generación de los scripts |
 | Modelo de visión | **Qwen 2.5-VL 3B** (Ollama) | Clasificación de paisajes (`SI`/`NO`) |
 | Runtime de modelos | **Ollama** | Servidor local de inferencia (`localhost:11434`) |
-| MCPs | **filesystem, playwright, github, brave** | Acceso a archivos, navegador, repos y búsqueda web |
+| MCPs | **filesystem, playwright, github, duckduckgo** | Acceso a archivos, navegador, repos y búsqueda web |
 | Procesamiento de video | **Python + OpenCV + ffmpeg** | Extracción de frames, filtros y ensamblado |
 
 **Costo total: $0** — modelos abiertos, inferencia local, sin licencias ni suscripciones.
