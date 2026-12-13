@@ -1,6 +1,6 @@
 # 🎥 video-clip-ai-local
 
-Pipeline 100% local para convertir horas de grabación de cámara (dashcam) en clips cortos con paisajes seleccionados automáticamente mediante visión por computadora y un modelo de lenguaje multimodal. Sin nube, sin APIs de pago, **$0 de costo operativo**.
+Pipeline 100% local para convertir horas de grabación de cámara (dashcam) en clips cortos con paisajes seleccionados automáticamente mediante visión por computadora y un modelo de lenguaje multimodal. Sin nube, sin APIs de pago, **$0 de costo operativo**. Además incluye `analizar_imagen.py`, una utilidad para **describir imágenes** (y responder preguntas sobre ellas) con el mismo modelo de visión local.
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Ollama](https://img.shields.io/badge/Ollama-local-black)](https://ollama.com/)
@@ -47,6 +47,30 @@ rear/*_A.mp4 ─┘        │                  │                     │
 3. **Pre-filtro técnico** — descarta frames oscuros o planos midiendo la media y la desviación estándar en escala de grises. Umbrales: **brillo ≥ 40** y **contraste ≥ 15**.
 4. **Clasificar paisajes** — envía cada frame a Ollama (`qwen2.5vl:3b`) con un prompt que responde `SI`/`NO` según si la imagen muestra naturaleza, cielo, campo o carretera escénica.
 5. **Ensamblar** — los timestamps aprobados se cortan y concatenan en el clip final.
+
+---
+
+## Análisis y descripción de imágenes (Qwen2.5-VL)
+
+El repo incluye también `analizar_imagen.py`, una utilidad para **describir una imagen** cualquiera con el modelo de visión local `qwen2.5vl:3b` a través de la API de Ollama. No depende del pipeline de video: le pasas una imagen y devuelve una descripción en texto. También sirve para **hacerle preguntas** sobre la imagen (por ejemplo, intentar leer un cartel o una patente).
+
+```bash
+# Descripción general de una imagen
+python analizar_imagen.py "C:\ruta\foto.jpg"
+
+# Pregunta personalizada (segundo argumento opcional)
+python analizar_imagen.py "C:\ruta\foto.jpg" "¿Qué texto o patente se ve?"
+```
+
+Cómo funciona:
+
+- **Redimensiona** el lado mayor a **1024 px** antes de enviar, aplicando la misma lección del hallazgo de abajo (evita la degradación del modelo con resoluciones altas).
+- Recodifica la imagen en JPEG (calidad 85) y la envía a `http://localhost:11434/api/generate`.
+- Usa un **timeout de 300 s** para dar tiempo a que el modelo cargue en memoria.
+- Acepta un **prompt personalizado** como segundo argumento.
+- Si Ollama no responde, devuelve un mensaje claro sugiriendo revisar `ollama ps`.
+
+> Para leer textos pequeños (patentes, carteles) conviene recortar y ampliar la zona antes de analizarla. Aun así, un modelo de 3B no siempre puede resolver caracteres muy pequeños o borrosos.
 
 ---
 
@@ -124,6 +148,7 @@ Todo el stack corre **en local**, sin servicios externos de pago.
 | **ffmpeg** | Extracción/codificación y ensamblado de video | https://ffmpeg.org |
 | **Python 3.10+** | Ejecución del pipeline | https://www.python.org |
 | **opencv-python** | Lectura de video y procesado de frames | `pip install opencv-python` |
+| **requests** | Llamadas HTTP a la API de Ollama (`analizar_imagen.py`) | `pip install requests` |
 
 ### Instalación
 
@@ -133,7 +158,7 @@ ollama pull qwen2.5vl:3b
 ollama pull qwen2.5-coder:7b
 
 # 2. Dependencias de Python
-pip install opencv-python
+pip install opencv-python requests
 
 # 3. Verificar ffmpeg
 ffmpeg -version
@@ -153,7 +178,8 @@ video-clip-ai-local/
 ├── emparejar.py
 ├── frames.py
 ├── analizar_pares.py
-└── paisajes_ollama.py
+├── paisajes_ollama.py
+└── analizar_imagen.py
 ```
 
 ```bash
@@ -162,6 +188,9 @@ python frames.py            # 2. extrae frames        -> frames/*.jpg
 python analizar_pares.py    # 3. pre-filtro técnico   -> pares_candidatos.json
 python paisajes_ollama.py   # 4. clasificación IA     -> pares_paisajes.json
 # 5. ensamblar los timestamps de pares_paisajes.json con ffmpeg
+
+# Utilidad independiente: describe cualquier imagen con Qwen2.5-VL
+python analizar_imagen.py "C:\ruta\foto.jpg"
 ```
 
 > Los videos y frames no se versionan en el repo (demasiado grandes). Solo se publican los scripts.
