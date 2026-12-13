@@ -86,6 +86,32 @@ Prueba real de la utilidad sobre un frame de dashcam (`105636.jpg`) que muestra 
 
 ---
 
+## Generación de datasets desde video
+
+El pipeline no se limita a clasificar paisajes: también puede **extraer telemetría del overlay de la cámara** (hora y velocidad) y estructurarla en un **dataset verificable** listo para análisis.
+
+Flujo:
+
+1. Se recorre una cámara (por ejemplo `rear/`) tomando sus frames.
+2. Con el mismo modelo de visión local (`qwen2.5vl:3b`) se lee el **texto superpuesto** (marca de agua) del frame: fecha/hora y velocidad en km/h. Recortar la franja inferior del frame mejora la lectura del overlay.
+3. Cada lectura se parsea a campos estructurados (`hora`, `velocidad`) y se conserva el **archivo de origen** para trazabilidad.
+4. Se genera un **Excel** con columnas **Hora**, **Velocidad (km/h)** y **Archivo**, más un **gráfico de líneas** (velocidad en el eje vertical, hora en el horizontal).
+
+Ejemplo de salida (61 frames traseros, de 09:38 a 11:36):
+
+| Hora | Velocidad (km/h) | Archivo |
+|------|------------------|---------|
+| 09:38:48 | 0.0 | `093819_rear.jpg` |
+| … | … | … |
+| 11:15:05 | 58.3 | `111436_rear.jpg` |
+| 11:36:10 | 0.0 | `113604_rear.jpg` |
+
+**Caso de uso: QA de datos de video.** El Excel con gráfico permite auditar la telemetría embebida en la grabación: detectar saltos o inconsistencias de hora, verificar que la velocidad sea coherente con el tramo, distinguir detenciones reales de lecturas dudosas y validar el OCR contra el frame original. El campo `Archivo` mantiene la trazabilidad **foto → fila**, de modo que cada dato del dataset se puede contrastar con la imagen que lo originó.
+
+> Igual que con el OCR de patentes, la telemetría de un modelo de 3B puede tener lecturas puntualmente erróneas; por eso el dataset incluye el nombre del archivo para validar cada fila contra la imagen.
+
+---
+
 ## Hallazgos de ingeniería
 
 ### 🐛 Debugging: Qwen2.5-VL 3B devolvía basura con imágenes de 2592 px
